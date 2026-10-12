@@ -1,6 +1,6 @@
 # Cybernoid HTML5 Editor — architecture and authoring contract
 
-**Current milestone:** v0.4 (12 October 2026). This is an application reference, **not** new evidence about how the original game works. Original binary findings remain on the numbered game-reference pages. The browser app lives in `app/`; launch `app/index.html`. The Python editor remains read-only legacy reference and is not a runtime dependency.
+**Current milestone:** v0.7 (12 October 2026). This is an application reference, **not** new evidence about how the original game works. Original binary findings remain on the numbered game-reference pages. The browser app lives in `app/`; launch `app/index.html`. The Python editor remains read-only legacy reference and is not a runtime dependency.
 
 ## Native Amiga filename support (v0.2)
 
@@ -35,7 +35,7 @@ Gameplay uses Palette B (`$3FFF0`) in Levels 1–3. Level 4 uses Palette B with 
 
 Pencil, line (Bresenham geometry), rectangle outline, filled rectangle and bounded same-tile flood-fill operate on **tile IDs**, not pixels. Right-click samples a tile. Undo/Redo group each mouse gesture as one transaction. Geometry here follows the reusable resource-neutral *style* of Indy Heat's `layer-tools.js`; there is no imported Indy Heat game-specific code or brush binary format in v0.2.
 
-**Safety contract:** The editor will not place a value marked as a special/animated control or replace a protected source value/known compound-object footprint. This guards against accidentally removing just the tip of a gun or one cell of another atomic object. Ordinary source tile words can be painted. More advanced semantic operations will be added only after a complete version of the existing entity-operation checks has been transferred.
+**Current safety contract (v0.7):** Ordinary painting never overwrites an existing control marker or owned compound tile. The editor now supports a conservative **add-only** subset of semantic placements (listed below), which create the complete original-game footprint in one Undo/Redo transaction. Unsupported controls, moving/removing existing entities and general raw special painting remain locked. Earlier version sections below record historical behaviour; v0.6 supersedes their former "reference-only" rule for approved objects.
 
 Current protections cover control markers and anchored footprints including `$232`, `$242`, `$24D`, `$300`, `$30C`, `$31C`, `$329`, `$346`, and the landing-pad pair. Four unexplained Level-4 out-of-range words are retained and protected.
 
@@ -149,3 +149,28 @@ The navigation panel and editor controls were also shortened: topology remains r
 The existing Python `tools/cybernoid_entity_ops.py` already specifies transactional add/move/delete operations for source `$253-$26E`, independent RACT `$1E0/$1E1` and the atomic `$24D/$24E` horizontal pair. **This is an established Python capability, not a new v0.5 editing feature.** See [Special markers and semantic entities](05-special-markers-and-entities.md) for the exact preconditions. HTML5 currently permits capture and preview only; it does not enable these source values for raw painting or stamp them from captured groups. The JavaScript audit has not reached complete Python parity.
 
 **Verification:** headless Chromium interaction checks used a synthetic supported-size GAME fixture. Pattern selection/`aria-pressed`, locked objects, personal capture/rename/JSON export and narrow-viewport no-horizontal-overflow checks passed. No Amiga runtime or retail-animation speed measurement was performed.
+
+## v0.6 — validated semantic insertion and faster preview (12 October 2026)
+
+**How to place:** choose a supported animation/control tile from the ordinary tile catalogue, enable editing and click **Pencil** in a gameplay room. An anchor automatically stamps all of its required owned cells, including cells to the left/above the clicked position. Under **Tile Groups → Objects**, the canonical compound brushes can be selected and stamped as complete structures. Captured/imported groups become placeable when their exact source words form a fully supported object; the old `reference_only` flag from v0.4's automatic lock is superseded by current validation, but a mismatched source CRC32 still locks import.
+
+**Single-cell generic controllers:** `$253-$26E` (seven four-frame families, including Level 4 hazards), RACT `$1E0/$1E1`, particle emitter `$09F` and mixed-spawn pits `$200/$2E2` (**Level 4 only**).
+
+**Complete anchor footprints:** `$24D+$24E` two-cell animation, `$232` 2×3 block, `$242` 2×2 block, `$300` organic cannon (ten owned cells), `$30C` large cannon (eleven owned cells, leaving its non-owned contextual bottom-right cell alone), `$31C+$31D` fixed cannon, `$329` right gun and `$346` left gun. The `$346` new placement uses canonical `$349` end-cap; original `$359` variant is preserved when reading source. Choosing an animation frame that is **not** a valid independent source controller (for example `$24E` or `$24F-$252`) does not enable a raw placement.
+
+**Historical v0.6 mutation gate (superseded by v0.7):** the complete destination had to be inside the 20×11 room and each new semantic cell had to be `$000`. Never overwrite an original special or compound cell. Each new generic controller counts toward the room's hard **56-record** budget (runtime slots 157–212; constructor `$114C2`, generic allocator `$10660`). No partial stamping; a failed composite placement changes zero cells. The underlying `Game.commit()` validates again after preview, and saved JSON imports use the same complete-footprint/capacity checks rather than per-cell unchecked writes. The full original Python audit is **not** yet migrated: keep existing conservative export checks.
+
+**Animation display:** the preview interval changed from **220 ms to 150 ms per tick**, an editorial preference, **not** proved retail timing. The prior blanket exclusion of every non-gameplay view was removed: recognised cyclic tile IDs can now animate on the **20×8 end-level layouts** and the HUD strip as preview substitutions, while the menu/high-score faux-room remains a static backdrop. These screens remain read-only. Their raw source words, sprite overlays and dynamic text are not altered by the preview. Any other dynamic end-level content may be a game-drawn object rather than a tile-map frame and requires its own source trace; do not invent missing animation cycles.
+
+**Verification:** JS syntax checks and Node semantic transaction tests passed for single-cell controllers, atomic `$24D` pair, `$242` groups, Undo/Redo, corrupted JSON rejection and byte-identical untouched export. Headless Chromium passed semantic mouse stamping (1/2/4 cells), edit-file roundtrip, exported GAME word verification and a synthetic end-level frame-animation test. All used a **synthetic GAME fixture**, not the owner's Amiga live runtime. Retail GAME animation cadence and special placement acceptance still require Amiga testing.
+
+
+## v0.7 — atomic replacement of ordinary background tiles (12 October 2026)
+
+**Editor rule change, not new 68000 behaviour.** In v0.6, semantic stamps required every destination word to be `$000`, preventing placement over ordinary scenery. This was a conservative Python-to-HTML5 migration decision, **not a documented limitation of the retail game**. It is now superseded.
+
+A semantic stamp may replace any **unprotected ordinary tile**, including passable `$003` or solid backgrounds; it does **not** first modify the source map to `$000`. Instead the editor builds the complete proposed final footprint in memory, validates its bounds, owned neighbours and the per-room maximum of 56 generic controllers, and either commits the entire operation or leaves the map unchanged. Existing special/control markers, all recognised compound-owned cells and anomalous out-of-range words remain protected against partial replacement; removing or moving an existing mechanism requires a separate semantic operation.
+
+The Undo transaction retains **every original 16-bit word** under the new object, so Undo restores the previous scenery precisely. Save Edits / Import Edits use the same checked, atomic footprint. Both passable and solid ordinary tiles may be replaced; their collision meaning follows the newly written source words, not the overwritten artwork.
+
+**Focused verification:** a synthetic 383,230-byte GAME fixture with original ordinary `$0003` at Level 1 physical room 0 `(10,2)` accepts a one-cell `$253` controller and an overlapping `$24D/$24E` stamp at another ordinary-tile destination; Undo/Redo and saved-edit re-import preserve the original words. Existing protected objects, partial compounds and controller overflow remain blocked. No live Amiga placement test is implied.

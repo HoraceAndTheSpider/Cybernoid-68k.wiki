@@ -87,7 +87,7 @@ When a task closes an open question, move its final answer into the correspondin
 
 **Unresolved runtime details to investigate in focused passes:**
 
-1. Exact timing and phase-update 68000 code paths for `$24D`, `$253-$26E` and RACT. Identify counter increments and room-entry initialisation, including whether multiple controllers share an update cadence or phase offsets. HTML5 currently uses a **220 ms preview**, not a proven retail frame rate.
+1. Exact timing and phase-update 68000 code paths for `$24D`, `$253-$26E` and RACT. Identify counter increments and room-entry initialisation, including whether multiple controllers share an update cadence or phase offsets. HTML5 v0.6 currently uses a **150 ms preview**, not a proven retail frame rate.
 2. Event-driven graphics for `$31C/$329/$346` guns, including source/tip replacements and their shared global firing timers. Do not run these as unconditional animation loops. Identify any other special/hazard graphics whose source tile is a controller rather than a static frame.
 3. The runtime behaviour of independent energy-field control cells in Level 4, including collision sentinel `$1234`, the animation frame shown and any neighbouring effects. This affects safe placement/editing, not merely drawing.
 4. Complete semantic insertion/movement/deletion rules, runtime capacities and underlay ownership for the animated families, portals, pits, RNET, CRP, special pickups, ST/ED and large cannons. Port existing Python semantic transaction validation **before** exposing special-group stamping.
@@ -101,8 +101,16 @@ When a task closes an open question, move its final answer into the correspondin
 
 Comparison of the current HTML5 restrictions with the existing, previously tested Python entity-operation model shows that the editor **does not need another discovery pass just to establish the elementary map footprint** of `$253-$26E`, `$1E0/$1E1` or `$24D/$24E`. The precise source-cell ownership and Add/Move/Delete constraints are already implemented in `tools/cybernoid_entity_ops.py`; they have now been recorded in [Special markers and entities](05-special-markers-and-entities.md). Do not repeat this Python-level analysis when porting them.
 
-**Implementation work still open (not new game research):** port these approved atomic operations and accompanying validation into `app/cybernoid-data.js`, including per-room 56-controller budget, explicit non-zero overwrite refusal, complete `$24D/$24E` pair ownership, Level-4-only mixed pits and Undo/Redo transaction boundaries. Apply the same safety contract to imported/captured `.cygroup.json` records. Keep special/hazard group stamping disabled until those tests pass.
+**Implemented in v0.6:** the approved atomic **Add** subset has been ported to `app/cybernoid-data.js`: independent `$253-$26E`, RACT, `$09F`, Level-4 pits, the `$24D/$24E` pair and canonical compound anchors. It enforces $000 destinations, complete footprints, 56-controller budget and all-or-nothing import/stamping/Undo. Previously captured `.cygroup.json` groups can become placeable where their contents now form a verified whole object. Browser checks used a synthetic fixture only.
+
+**Implementation still open:** tested atomic *move/delete* operations (including choosing replacement tiles), special cases such as fixed-count START/portal/landing and ELE pairs, capacity-driven RNET/CRP ordering, full legacy audit parity and other engine-managed pickups/markers. Do not broaden insertion to arbitrary SPECIAL IDs or allow editing existing linked objects without atomic backend support.
 
 **Original-runtime research still open:** locate the 68000 update counters/phase logic for each animation family, determine exact game-time cadence and controller phase initialisation, test inserted `$257-$25E` cells in a spare Level-4 room against native GAME execution, and assess any interactions with nearby control markers or other runtime slots. These remain **unverified**; the current browser's fixed preview period is illustrative. Similarly, event-driven cannon firing frames are not unconditional loops.
 
 UI requirement for all follow-on passes: keep the Tile Groups panel visual and intuitive (preview thumbnails, short names, selected outline/tick, lock icons and tooltips), avoiding explanatory paragraphs. This is also mandatory in root `AGENTS.md`.
+
+## End-level animation and display investigation (October 2026)
+
+**Editor issue resolved:** v0.4/v0.5 disabled animation substitution on all non-room screens via a drawing shortcut. v0.6 allows already-known cyclical source tile IDs to preview on post-level layouts and HUD; menu/high-score remains a static backdrop. This fixes the UI omission without altering GAME bytes.
+
+**Still unresolved in retail GAME:** which original post-level visuals are animated tile controllers versus separate dynamically drawn text, objects and effects? The raw 20×8 post-level maps live at runtime `$50A30` onward (one `$140`-byte layout per level); find the live end-of-level renderer/timer before claiming accurate non-tile sprite movement or cadence. Need a genuine GAME frame-source census and owner live-game comparison; current browser testing uses synthetic 20×8 layouts. The **150 ms interval is not a traced engine constant**.

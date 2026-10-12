@@ -150,3 +150,15 @@ All Add operations check the current room's generic-controller budget: slots `15
 **Important hazard distinction:** the original level-dependent behaviour is independent of this UI editing policy. `$257-$25E` source cells are passable in Levels 1–3 but produce lethal collision sentinel `$1234` in Level 4. It would be incorrect to disable every such source tile in Level 4 merely because it is dangerous, *or* to allow its placement as an ordinary graphic tile without the controller budget and intentional hazard choice. Exact runtime animation timing/phase and collision-with-neighbours remain separate research questions.
 
 **Status:** Python semantic editing constraints are established and can inform a focused JavaScript port. The v0.5 browser release changes presentation only. Gameplay proof of newly inserted hazards and the original update timing remain outstanding; see [Further Investigations](Further%20Investigations.md).
+
+## Current browser authoring policy — v0.6 (not new runtime discovery)
+
+The established add rules in `tools/cybernoid_entity_ops.py` have now been transferred as conservative **atomic insertion** into `app/cybernoid-data.js`. This is an implementation milestone based on the already documented game structures, not evidence of different retail engine behaviour.
+
+- Independent source controllers `$253-$26E`, `$1E0/$1E1`, `$09F` and L4-only `$200/$2E2` can be inserted into `$000` cells. Every insertion consumes one of the **56 generic controller slots**.
+- `$24D` creates its exact `$24D/$24E` source pair (one controller; five-frame animation). No source-only `$24E`, `$24F-$252` placement is permitted.
+- Selecting known compound anchors (`$232`, `$242`, `$300`, `$30C`, `$31C`, `$329`, `$346`) places the full canonical owned footprint. The `$30C` contextual bottom-right square is not an owned cell and is left untouched.
+- Canonical multi-tile templates can be stamped as groups; partial or ambiguous source arrangements remain reference-only. Semantic insertion refuses any existing non-zero destination value and does not remove/move existing objects. The 56-controller cap applies to the **whole resulting room**.
+- New source words are written through the same transaction guard whether placed with the mouse or imported from saved JSON. Runtime tests of newly inserted mechanisms remain required; especially event-driven cannon firing and Level 4 lethal fields.
+
+**Separate display change:** animation preview is now 150 ms per step and documented cyclic tile-ID families may be drawn on the original end-level tile backdrops. This does **not** prove they are ticked at that rate during the actual post-level scene, nor reconstruct dynamic objects drawn over those backgrounds.

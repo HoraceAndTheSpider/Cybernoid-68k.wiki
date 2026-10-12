@@ -6,7 +6,7 @@ This page documents **original game-data restrictions and safe editing principle
 
 **Original Python workflow:** `tools/cybernoid_project.py` extracts `data/GAME` to a `project.json` v2 model and fixed-size blobs. The Pygame interface edits `project.json`, then `repack_project()` validates fixed sizes and creates an output `GAME.patched`. Source size/hash checks ensure the Python project's source binary still matches its recorded reference. The comprehensive structural and entity audit lives in `tools/cybernoid_semantics.py` and related helper modules.
 
-**HTML5 v0.2 workflow:** the browser selects the extensionless **`GAME`** source file through an unfiltered file picker, then validates the supported **383,230-byte** binary profile in JavaScript. It copies source bytes into memory, edits allowed ordinary 16-bit room words, and runs a bounded subset of structural checks before exporting a full-size **`GAME`** binary. Export does not overwrite local files. WHDLoad filename/loader handling is deferred. The browser editor does **not** depend on Python, but its audit is **not yet fully equivalent to the Python audit**.
+**HTML5 current workflow:** the browser selects the extensionless **`GAME`** source file through an unfiltered file picker, then validates the supported **383,230-byte** binary profile in JavaScript. It copies source bytes into memory, edits allowed ordinary 16-bit room words, and runs a bounded subset of structural checks before exporting a full-size **`GAME`** binary. Export does not overwrite local files. WHDLoad filename/loader handling is deferred. The browser editor does **not** depend on Python, but its audit is **not yet fully equivalent to the Python audit**.
 
 **File handling distinction:** HTML5 **Save Edits** generates `cybernoid-edits.json` containing only edited room cells plus a source CRC32 and per-cell original values. **Export GAME** emits the complete binary. CRC32 is a mismatch guard for the portable edits file, not a cryptographic source signature. Nothing is silently pushed to Dropbox or GitHub.
 
@@ -56,7 +56,7 @@ An audit should describe these as original runtime conditions, not silently 'rep
 - Add a generic-controller-using entity only within the 56-record capacity.
 - Preserve an explicit caller-supplied replacement tile/underlay when moving a marker, because each source square stores **one word** and no hidden underlay is kept.
 
-The Python backend has implemented and tested semantic operations, but these are **not enabled in HTML5 v0.2**. Do not treat clickable single-cell raw painting as a replacement for atomic object editing.
+The Python backend has implemented and tested semantic operations, but these are **not enabled in HTML5**. Do not treat clickable single-cell raw painting as a replacement for atomic object editing.
 
 ## Fixed-size limits — verified current game model
 
@@ -75,3 +75,11 @@ The game installer supports more than one edition. Different-size, different-des
 7. For any newly discovered engine restriction, update the appropriate permanent Wiki game-reference page and the [Further Investigations](Further%20Investigations.md) register as required.
 
 The owner's live Amiga/FS-UAE result is the acceptance test. Local browser fixture checks alone are not proof that game execution works.
+
+## v0.4: group capture versus placement
+
+**Selecting, importing and exporting a tile group is not a binary edit.** Source values can be captured from any rectangular region of a GAME room, including special/hazard tiles and unknown words. The `.cygroup.json` file stores the source words in row-major order, dimensions and source-room coordinates. Its authoring metadata is not executable GAME data.
+
+Import validates group shape and word range. A group containing a known controller, an out-of-bank word or structural component is **reference-only**. Ordinary groups may be stamped using the existing all-or-nothing protected-cell validation; the author must still inspect the resulting map and audit before GAME export. Do not skip semantic checks simply because a saved visual group looks correct.
+
+Animating room or catalogue previews replaces displayed sprite frames **only on the canvas**. Structural validation, collision classes, import/export and source-word capture continue to use the actual original 16-bit IDs.

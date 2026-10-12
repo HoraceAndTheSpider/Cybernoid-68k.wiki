@@ -1,6 +1,6 @@
 # Further Investigations — Cybernoid Amiga
 
-**Single register of unresolved questions.** Keep genuine game-engine facts on the permanent subject page; keep this page for open questions, evidence needed and investigation priorities. Do not start parallel investigation pages or repeat completed research. Updated for HTML5 editor v0.2 (12 October 2026).
+**Single register of unresolved questions.** Keep genuine game-engine facts on the permanent subject page; keep this page for open questions, evidence needed and investigation priorities. Do not start parallel investigation pages or repeat completed research. Updated for HTML5 editor v0.4 (12 October 2026).
 
 Confidence terminology: **Verified** = backed by original binary/runtime path or live testing; **Strong inference** = plausible but not completely proved; **Unresolved** = insufficient evidence; preserve source data verbatim.
 
@@ -80,3 +80,29 @@ When a task closes an open question, move its final answer into the correspondin
 - **Player ship source graphics and render position:** locate authentic player BOB/ship graphics, palette and drawing origin relative to the source `$02B` START tile. At present the optional HTML5 preview is explicitly schematic. Do not represent it as pixel-accurate original artwork until runtime code and graphics have been traced.
 - **Post-level screen palette/staging:** the fixed 20×8 tile layouts at `$50A30` etc. are located and can be previewed. Confirm the original palette-selection and any dynamic overlays applied when these screens are displayed; v0.3 uses gameplay Palette B (with a manual Palette A comparison option).
 - **More reusable visual tile groups:** the initial raw-map 2×2 patterns are evidence-backed but not exhaustive. Identify larger repeating groups (3×2, 4×2, border/edge motifs, animations) by map occurrence and visual inspection, distinguishing environmental patterns from semantic runtime entities. Do not allow their placement if a complete safe semantic mutation is not yet available.
+
+## v0.4 — animation timing, game-object display and safe placement (October 2026)
+
+**Documented, not an open question:** source `$24D/$24E` five-step displayed pair sequence; seven `$253-$26E` independent four-frame families (descending for `$253-$256`); RACT `$1E0 → $308-$30B` and `$1E1 → $304-$307`; Level-4 live collision `$1234` for source `$257-$25E`. Refer to [Special markers and entities](05-special-markers-and-entities.md), [Graphics and palettes](04-graphics-palettes-and-frontend.md), and [Tile collision](10-tile-collision-and-destruction.md) rather than re-deriving those mappings.
+
+**Unresolved runtime details to investigate in focused passes:**
+
+1. Exact timing and phase-update 68000 code paths for `$24D`, `$253-$26E` and RACT. Identify counter increments and room-entry initialisation, including whether multiple controllers share an update cadence or phase offsets. HTML5 currently uses a **220 ms preview**, not a proven retail frame rate.
+2. Event-driven graphics for `$31C/$329/$346` guns, including source/tip replacements and their shared global firing timers. Do not run these as unconditional animation loops. Identify any other special/hazard graphics whose source tile is a controller rather than a static frame.
+3. The runtime behaviour of independent energy-field control cells in Level 4, including collision sentinel `$1234`, the animation frame shown and any neighbouring effects. This affects safe placement/editing, not merely drawing.
+4. Complete semantic insertion/movement/deletion rules, runtime capacities and underlay ownership for the animated families, portals, pits, RNET, CRP, special pickups, ST/ED and large cannons. Port existing Python semantic transaction validation **before** exposing special-group stamping.
+5. Independent player-ship BOB graphics for an authentic START preview (the current preview remains schematic); matching original graphics/palette/origin is a separate targeted investigation.
+
+**New evidence collection tool:** v0.4's **Select group from room** exports `.cygroup.json` records with actual source cell IDs, dimensions and room coordinates. The owner can provide a captured selection to identify larger visual group candidates, animation adjacency, alternative component shapes, or unusual source controls. This is evidence from the map **not proof of independent safe placement or a complete runtime entity**. When a group is understood, add the verified rule to the relevant subject reference, update the built-in group catalogue and remove any completed issue here.
+
+**Documentation status:** the root `wiki/` is the canonical GitHub Wiki checkout; `docs/wiki/` is the historical mirror. Restore/push missing root Wiki pages before removing old documentation. Do not treat an existing `docs/wiki` file as a publicly available GitHub Wiki page until it has been added and pushed in the separate Wiki checkout.
+
+## Investigation pass — atomic animated/hazard placement readiness (12 October 2026)
+
+Comparison of the current HTML5 restrictions with the existing, previously tested Python entity-operation model shows that the editor **does not need another discovery pass just to establish the elementary map footprint** of `$253-$26E`, `$1E0/$1E1` or `$24D/$24E`. The precise source-cell ownership and Add/Move/Delete constraints are already implemented in `tools/cybernoid_entity_ops.py`; they have now been recorded in [Special markers and entities](05-special-markers-and-entities.md). Do not repeat this Python-level analysis when porting them.
+
+**Implementation work still open (not new game research):** port these approved atomic operations and accompanying validation into `app/cybernoid-data.js`, including per-room 56-controller budget, explicit non-zero overwrite refusal, complete `$24D/$24E` pair ownership, Level-4-only mixed pits and Undo/Redo transaction boundaries. Apply the same safety contract to imported/captured `.cygroup.json` records. Keep special/hazard group stamping disabled until those tests pass.
+
+**Original-runtime research still open:** locate the 68000 update counters/phase logic for each animation family, determine exact game-time cadence and controller phase initialisation, test inserted `$257-$25E` cells in a spare Level-4 room against native GAME execution, and assess any interactions with nearby control markers or other runtime slots. These remain **unverified**; the current browser's fixed preview period is illustrative. Similarly, event-driven cannon firing frames are not unconditional loops.
+
+UI requirement for all follow-on passes: keep the Tile Groups panel visual and intuitive (preview thumbnails, short names, selected outline/tick, lock icons and tooltips), avoiding explanatory paragraphs. This is also mandatory in root `AGENTS.md`.

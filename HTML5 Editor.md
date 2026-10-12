@@ -1,6 +1,6 @@
 # Cybernoid HTML5 Editor — architecture and authoring contract
 
-**Current milestone:** v0.2 (12 October 2026). This is an application reference, **not** new evidence about how the original game works. Original binary findings remain on the numbered game-reference pages. The browser app lives in `app/`; launch `app/index.html`. The Python editor remains read-only legacy reference and is not a runtime dependency.
+**Current milestone:** v0.4 (12 October 2026). This is an application reference, **not** new evidence about how the original game works. Original binary findings remain on the numbered game-reference pages. The browser app lives in `app/`; launch `app/index.html`. The Python editor remains read-only legacy reference and is not a runtime dependency.
 
 ## Native Amiga filename support (v0.2)
 
@@ -96,3 +96,56 @@ The optional **Show player at START** draws a schematic ship outline at a `$02B`
 The extracted pattern counts and examples (from original `data/GAME`, GitHub `master`, 12 October 2026) are recorded in [Graphics and palettes](04-graphics-palettes-and-frontend.md). New source findings discovered while converting Python should be recorded in their game-reference pages, not only here.
 
 **Testing boundary:** these are browser-editor implementation behaviours. There is not yet a verified end-to-end live Amiga test for v0.3; the original game's animation, player sprite and non-gameplay palette behaviour remain separate topics.
+
+## v0.4 — non-destructive user-selected source groups (12 October 2026)
+
+**Goal:** let an owner point to a meaningful *visual group* in a retail GAME room and share its exact underlying source structure for research/catalogue improvement. This is intentionally separate from permission to place or alter special objects.
+
+Workflow: load GAME; choose **Tile groups → Select group from room**; drag a rectangle over a gameplay room; release; rename the resulting selection; click **Export selected group**. The editor downloads a human-readable `.cygroup.json` file. **Import group** can re-open it in a session. Session captures are not persisted automatically and must be exported to retain them across a new GAME load.
+
+The v1 JSON contract is:
+
+```json
+{
+  "format": "cybernoid-tile-group",
+  "version": 1,
+  "name": "Example group",
+  "width": 2,
+  "height": 2,
+  "tiles": [3, 6, 4, 5],
+  "source": { "source_crc32": "example-only", "level": 1, "logical_room": 0, "physical_room": 0, "x": 12, "y": 4 },
+  "reference_only": false
+}
+```
+
+The `tiles` array contains **raw source 16-bit words in row-major order**; unlike a PNG it preserves semantics, palette-independent graphic identities, unknown values and exact tile positions. The documented `source` object is provenance, not a runtime structure. GUI export also includes a short human-readable note. The editor validates maximum room dimensions (20×11), array length and unsigned 16-bit values on import. It does not allow code execution or accept arbitrary script content from group files.
+
+A group is **reference-only** if it includes special source words, out-of-bank words, or a known owned component of a compound structure. A selected frame of an animation or a gun tip is not equivalent to a safe independent object placement. Groups made solely of ordinary tiles can be stamped only as complete blocks where every target cell passes the existing protected-cell rules. Capture works even with painting disabled; no source bytes change on capture/export/import alone.
+
+## v0.4 — animation-only display substitution
+
+Gameplay-room rendering and the individual-tile catalogue now display the documented cyclic frames for `$24D/$24E`, `$253-$26E`, and `$1E0/$1E1` RACT. Group previews show the same visual frame substitution, whereas special non-gameplay screens remain static; the underlying JSON export and source-cell inspector always use the original raw words.
+
+The option **Animate known tiles** defaults to on and can be disabled to return to the source artwork. A shared 220 ms preview tick produces visually apparent cycles; this tick is explicitly a provisional editor display choice, **not a verified copy of retail animation timing** or of individual controller initialisation/desynchronisation. The temporary frame substitutions do not affect structural audit, hit-testing, collision classification, any file output, Undo/Redo or group provenance. Only cyclic families with documented frame sequences are included; do not fake event-driven cannon firing or movement of BOB objects.
+
+**Testing still needed:** browser/Safari tests and original GAME/Amiga visual confirmation of timing/phase for representative rooms; reconstruction of safe atomic special/hazard placement remains an investigation task. This release does not claim new 68000 code-level timing facts.
+
+## Wiki publishing correction
+
+The root `wiki/` checkout contains its **own Git history** and is the publication target. The six numbered pages listed as missing in October 2026 were found in `docs/wiki/` but were absent from the root checkout, along with the collision reference page `10-...`. The v0.4 ZIP restores those pages at their canonical `wiki/` paths and updates the Wiki index. Updating the main repository alone may not publish the GitHub Wiki: the owner must commit/push the `wiki/` checkout separately.
+
+**Cross-source group safety:** an imported group with a different recorded source GAME CRC32 is shown as reference-only (rather than silently stamping IDs from a possibly different edition). The provenance guard is an editor decision, not a retail game rule.
+
+## v0.5 — visual-first Tile Groups (12 October 2026)
+
+The Tile Groups pane is now a **compact, selectable image grid**. Each card shows the decoded group preview and a short name; a prominent outline plus tick marks the active selection. A lock icon identifies reference-only groups. Keyboard focus is visibly outlined and button `aria-pressed` follows selection. The selection remains highlighted without rebuilding/scattering the entire list each time a card is clicked, and the list scrolls within the available right-column height.
+
+The three compact actions are Capture, Import and Export; source coordinates, reasons for lock, and usage details are in tooltips. Only a personal/captured/imported group exposes an editable name field. The large introductory instructions and per-item source-stat paragraphs have been removed from the live tool panel. Longer explanations belong in Help and the Wiki, not in the workspace. No tile-group format changes were made in this release.
+
+The navigation panel and editor controls were also shortened: topology remains read-only but now shows a compact `active/allocated slots · physical rooms · START` status with technical lookup details on hover; duplicate explanatory paragraphs have been removed.
+
+### Research dependency before unlocking animated/hazard source edits
+
+The existing Python `tools/cybernoid_entity_ops.py` already specifies transactional add/move/delete operations for source `$253-$26E`, independent RACT `$1E0/$1E1` and the atomic `$24D/$24E` horizontal pair. **This is an established Python capability, not a new v0.5 editing feature.** See [Special markers and semantic entities](05-special-markers-and-entities.md) for the exact preconditions. HTML5 currently permits capture and preview only; it does not enable these source values for raw painting or stamp them from captured groups. The JavaScript audit has not reached complete Python parity.
+
+**Verification:** headless Chromium interaction checks used a synthetic supported-size GAME fixture. Pattern selection/`aria-pressed`, locked objects, personal capture/rename/JSON export and narrow-viewport no-horizontal-overflow checks passed. No Amiga runtime or retail-animation speed measurement was performed.

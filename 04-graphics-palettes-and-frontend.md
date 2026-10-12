@@ -93,3 +93,18 @@ v0.1 reads and displays source tiles/palettes but writes only ordinary room word
 **Editor implication:** the multi-tile selection can initially offer these proven raw patterns as 2×2 stamps, but only where every written source word and destination cell passes the normal protected-tile checks. Atomic runtime compound entities (e.g. `$232` 2×3 destructible structures, `$242` 2×2, `$31C` fixed cannon and `$329/$346` horizontal guns) remain reference-only until their semantic operations are fully implemented in JavaScript. See [Special markers and entities](05-special-markers-and-entities.md).
 
 **Player overlay note:** source map marker `$02B` establishes the player START tile. This does not by itself identify the original ship graphics, draw position or sprite dimensions. The v0.3 browser viewer's ship is explicitly schematic rather than extracted from the GAME graphics; locating the actual sprite remains unresolved.
+
+## v0.4 — live animation preview versus source data (12 October 2026)
+
+The HTML5 editor now **animates preview images only** for source frames already documented by the room-loader/controller research. Nothing in the original GAME is changed when an animation is rendered.
+
+| Source selector | Documented displayed family | Preview behaviour |
+|---|---|---|
+| `$24D/$24E` | `$24D/$24E → $24F/$250 → $251/$252 → $24F/$250 → $24D/$24E` | synchronous two-cell cycle |
+| `$253-$256` | four successive tile IDs | descending phase direction |
+| `$257-$25A`, `$25B-$25E` | each separate four-frame family | ascending, Level-4 collision **still lethal** |
+| `$25F-$262`, `$263-$266`, `$267-$26A`, `$26B-$26E` | each separate four-frame family | ascending |
+| `$1E0` | `$308-$30B` | RACT independent loop |
+| `$1E1` | `$304-$307` | RACT independent loop |
+
+For `$253-$26E`, the source word selects the initial cycle phase. The preview uses a common **220 ms per frame** display interval as a convenient visual aid. **That interval and relative controller phases are editor approximations, not original verified runtime timing.** Event-driven firing mechanisms, game-object BOBs, particle emitters and other control words are intentionally not given invented constant animations. See [Special markers and entities](05-special-markers-and-entities.md) for frame/ownership detail and [Further Investigations](Further%20Investigations.md) for the timing/code questions.
